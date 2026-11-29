@@ -1,5 +1,6 @@
+use std::fs;
 use std::fs::File;
-use std::io::Write;
+use std::io::{Seek, Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
@@ -7,6 +8,7 @@ use std::process::Command;
 use clap::Parser;
 use memfd::{FileSeal, MemfdOptions};
 use rustix::io::FdFlags;
+use rustix::process;
 
 extern crate floaty_egui as _;
 
@@ -26,6 +28,7 @@ fn main() -> anyhow::Result<()> {
         .create("floaty-egui.apk")?;
 
     apk.as_file().write_all(APK)?;
+    apk.as_file().rewind()?;
     apk.add_seals(&[
         FileSeal::SealShrink,
         FileSeal::SealGrow,
@@ -34,11 +37,26 @@ fn main() -> anyhow::Result<()> {
     ])?;
 
     let executable = File::open("/proc/self/exe")?.close_on_exec(false)?;
-    let error = Command::new("/system/bin/app_process")
-        .arg(format!(
-            "-Djava.class.path=/proc/self/fd/{}",
-            apk.as_file().as_raw_fd()
-        ))
+    let apk_fd = apk.as_file().as_raw_fd();
+    let mut command = Command::new("/system/bin/app_process");
+
+    if !process::geteuid().is_root() {
+        let path = fs::canonicalize("/proc/self/exe")?;
+
+        anyhow::ensure!(
+            !path
+                .as_os_str()
+                .as_encoded_bytes()
+                .iter()
+                .any(|byte| matches!(byte, b' ' | b':')),
+            "executable path contains an LD_PRELOAD separator"
+        );
+
+        command.env("LD_PRELOAD", path);
+    }
+
+    let error = command
+        .arg(format!("-Djava.class.path=/proc/self/fd/{apk_fd}"))
         .arg("/system/bin")
         .arg("xyz.mufanc.floaty.Main")
         .arg(format!("/proc/self/fd/{}", executable.as_raw_fd()))

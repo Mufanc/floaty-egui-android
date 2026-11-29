@@ -23,4 +23,7 @@ khronos-egl = { version = "6.0", features = ["dynamic"] }
 log = "0.4"
 memfd = "0.6"
 ndk-sys = "0.6"
-rustix = "1.1"
+rustix = { version = "1.1", features = ["process"] }
+
+[build-dependencies]
+cc = "1.12"

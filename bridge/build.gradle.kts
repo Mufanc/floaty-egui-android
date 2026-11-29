@@ -37,5 +37,6 @@ tasks.register<Exec>("buildNative") {
     workingDir = rootDir
     commandLine("cargo", "build", "--release", "--target", "aarch64-linux-android")
     environment("CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER", linker)
+    environment("CC_aarch64_linux_android", linker)
     environment("FLOATY_APK", layout.buildDirectory.file("outputs/apk/release/bridge-release-unsigned.apk").get().asFile)
 }

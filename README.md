@@ -1,19 +1,28 @@
 # floaty-egui-android
 
-An arm64 native Android executable. Its Rust wrapper places an embedded APK in
-a memfd and execs `app_process`; Kotlin then loads that same executable as a
-native library, creates an always-on-top `SurfaceControl`, and enters Rust to
-render egui through EGL/OpenGL ES.
+A standalone egui overlay demo for arm64 Android. The overlay stays centered
+as the display rotates and appears above other apps. Run it from ADB shell
+as a single executable.
 
-```shell
-gradle :bridge:buildNative
-adb push target/aarch64-linux-android/release/floaty-egui /data/local/tmp/floaty-egui
-adb shell su -c 'chmod 755 /data/local/tmp/floaty-egui && /data/local/tmp/floaty-egui'
+## Build
+
+- [JDK 17 or later](https://developer.android.com/build/releases/agp-9-4-0-release-notes#compatibility)
+- Android SDK Platform 36 and NDK `29.0.14206865`, with `ANDROID_HOME` set to the SDK directory
+- Rust with the `aarch64-linux-android` target
+
+```sh
+./gradlew :bridge:buildNative
 ```
 
-Pass `--hide-from-screenshots` to omit the layer from screenshots and screen
-recordings. Kotlin watches display rotation and resizes the existing buffer
-queue; the Rust renderer picks up the new EGL surface dimensions automatically.
+## Run
+
+```sh
+adb push target/aarch64-linux-android/release/floaty-egui /data/local/tmp/floaty-egui
+adb shell 'chmod 755 /data/local/tmp/floaty-egui && /data/local/tmp/floaty-egui'
+```
+
+Pass `--hide-from-screenshots` to keep the overlay visible on the device while
+omitting it from screenshots and screen recordings.
 
 ## Acknowledgments
 
